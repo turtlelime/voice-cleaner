@@ -1,0 +1,25 @@
+name: unpack
+on: push
+permissions:
+  contents: write
+jobs:
+  unpack:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - run: |
+          set -e
+          shopt -s nullglob
+          zips=(*.zip)
+          if [ ${#zips[@]} -eq 0 ]; then echo "no zip"; exit 0; fi
+          mkdir -p /tmp/unpack
+          for z in "${zips[@]}"; do unzip -o "$z" -d /tmp/unpack; rm "$z"; done
+          src=/tmp/unpack
+          if [ ! -f "$src/index.html" ]; then inner=$(find /tmp/unpack -maxdepth 3 -name index.html | head -1); if [ -n "$inner" ]; then src=$(dirname "$inner"); fi; fi
+          cp -a "$src"/. .
+          rm -rf .github
+          git config user.name "github-actions[bot]"
+          git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+          git add -A
+          git commit -m "Publish tool files at repository root"
+          git push
